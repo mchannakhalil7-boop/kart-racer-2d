@@ -1,0 +1,80 @@
+// Diagramme de classes UML du projet.
+// Générer l'image : dot -Tpng docs/diagramme_classes.dot -o docs/diagramme_classes.png
+digraph Classes {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.25, ranksep=0.7, newrank=true];
+  node [shape=record, fontname="Helvetica", fontsize=10, style=filled, fillcolor="#FFFFFF"];
+  edge [fontname="Helvetica", fontsize=9];
+
+  // ---- Contrôleur / Vue ----
+  GameController [fillcolor="#FFE9C7", label="{GameController|screen\lclock\lmodel : GameModel\lview : GameView\linput_handler : InputHandler\lrunning : bool\l|run()\lhandle_events()\lhandle_keydown(key)\lselect_menu_option()\lupdate(dt)\lquit()\l}"];
+  InputHandler [fillcolor="#FFE9C7", label="{InputHandler||get_racing_inputs() : dict\l}"];
+  GameView [fillcolor="#DDEBFF", label="{GameView|screen\lcircuit_cache : dict\lcar_cache : dict\lskid_marks : dict\l|draw(model)\ldraw_menu() / draw_help()\ldraw_circuit_select() / draw_car_select()\ldraw_race() / draw_car() / draw_hazard()\ldraw_hud() / draw_countdown()\l}"];
+
+  // ---- Modèle ----
+  GameModel [label="{GameModel|state : str\lmenu_index : int\lcircuits : list[Circuit]\lselected_circuit_index : int\lselected_cars : dict\lcircuit : Circuit\lcars : list[Car]\lrace : RaceManager\lhazards : list[Hazard]\lcountdown : float\litem_factory : ItemFactory\l|start_race()\lupdate(dt)\lupdate_car(car, dt)\lhandle_walls(car, old_position)\lhandle_car_collision()\luse_item(player_id)\lmanual_respawn(player_id)\lopponent_of(car) : Car\l}"];
+  RaceManager [label="{RaceManager|circuit : Circuit\lcars : list[Car]\lprogress : dict[int, PlayerProgress]\lwinner_id : int\lrace_time : float\l|pass_checkpoint(car, number, position) : bool\lcross_finish_line(car) : bool\lrespawn(car)\lleader() : Car\l}"];
+  PlayerProgress [label="{PlayerProgress|lap : int\lnext_checkpoint : int\lrespawn_position\lrespawn_angle : float\l}"];
+  Circuit [label="{Circuit|name : str\lgrid : list[list[RoadTile]]\lrows, cols : int\ltotal_laps : int\lstart_angle : float\lcheckpoint_count : int\l|build_grid(layout)\lmake_tile(col, row, char) : RoadTile\lget_tile(col, row) : RoadTile\lget_tile_at(x, y) : RoadTile\lstart_position(player_id)\l}"];
+  RoadTile [label="{RoadTile|col, row : int\lterrain : Terrain\lblock : TrackBlock\l|center() : tuple\l}"];
+  Car [label="{Car|player_id : int\lspec : CarSpec\lposition : Vec2\lvelocity : Vec2\langle, steer_angle : float\lis_drifting : bool\litem : Item\lsteering_locked, brakes_locked, engine_off : bool\lboost_time, star_time, stun_time,\l inverted_time, jump_time : float\l|set_controls(accelerate, brake, left, right)\lupdate(dt, terrain)\lupdate_steering(dt)\lupdate_longitudinal_speed(dt, v_long, terrain)\lupdate_lateral_speed(dt, v_lat, terrain)\lboost(d) / jump(d) / stun(d)\lslow_down(factor) / invert_controls(d)\lclear_effects() / teleport(position, angle)\l}"];
+  CarSpec [label="{CarSpec|name : str\lcolor : tuple\ldesign : str\lacceleration : float\lhandling : float\laero_drag : float\ltire_grip : float\l}"];
+  Vec2 [label="{Vec2|x, y : float\l|dot(other) / length() / copy()\lfrom_angle(angle_deg) : Vec2\l}"];
+  ItemFactory [label="{ItemFactory|rng : Random\l|random_item() : Item\l}"];
+
+  // ---- Terrains ----
+  Terrain [fillcolor="#E4F6E4", label="{Terrain|name, color\ltraction : float\lgrip : float\ldrift_friction : float\lrolling_resistance : float\lsolid : bool\l|on_car(model, car)\l}"];
+  Road [fillcolor="#E4F6E4"]; Grass [fillcolor="#E4F6E4"]; Dirt [fillcolor="#E4F6E4"]; Sand [fillcolor="#E4F6E4"];
+  Ice [fillcolor="#E4F6E4"];
+  Void [fillcolor="#E4F6E4", label="{Void||on_car(model, car)\l}"];
+  Wall [fillcolor="#E4F6E4"]; Tree [fillcolor="#E4F6E4"];
+
+  // ---- Blocs ----
+  TrackBlock [fillcolor="#F3E5FF", label="{«abstract»\nTrackBlock|symbol : str\lcolor : tuple\l|«abstract» on_enter(model, car, tile)\l}"];
+  StartBlock [fillcolor="#F3E5FF", label="{StartBlock|player_id : int\l}"];
+  CheckpointBlock [fillcolor="#F3E5FF", label="{CheckpointBlock|number : int\l}"];
+  FinishBlock [fillcolor="#F3E5FF"]; BoostBlock [fillcolor="#F3E5FF"]; ItemBlock [fillcolor="#F3E5FF"];
+  SteeringLockBlock [fillcolor="#F3E5FF"]; BrakeLockBlock [fillcolor="#F3E5FF"]; EngineOffBlock [fillcolor="#F3E5FF"];
+  ResetBlock [fillcolor="#F3E5FF"]; JumpBlock [fillcolor="#F3E5FF"];
+
+  // ---- Objets ----
+  Item [fillcolor="#FFF6CC", label="{«abstract»\nItem|name : str\lrarity : str\l|«abstract» use(model, owner)\l}"];
+  Mushroom [fillcolor="#FFF6CC"]; Banana [fillcolor="#FFF6CC"]; BombItem [fillcolor="#FFF6CC"];
+  Inverter [fillcolor="#FFF6CC"]; Star [fillcolor="#FFF6CC"]; BlueShell [fillcolor="#FFF6CC"];
+
+  // ---- Pièges ----
+  Hazard [fillcolor="#FFE1E1", label="{«abstract»\nHazard|position : Vec2\lowner_id : int\lradius : float\lactive : bool\l|touches(car) : bool\l«abstract» update(model, dt)\l}"];
+  BananaPeel [fillcolor="#FFE1E1", label="{BananaPeel|safe_time : float\l}"];
+  Bomb [fillcolor="#FFE1E1", label="{Bomb|timer : float\ltarget : Car\lexploded : bool\lexplosion_time : float\l|explode(model)\l}"];
+
+  // Compositions (losange plein côté conteneur)
+  edge [dir=back, arrowtail=diamond];
+  GameController -> GameModel [label="1"];
+  GameController -> GameView [label="1"];
+  GameController -> InputHandler [label="1"];
+  Circuit -> RoadTile [label="*"];
+  RaceManager -> PlayerProgress [label="2"];
+  GameModel -> RaceManager [label="0..1"];
+  GameModel -> Car [label="2"];
+  GameModel -> Hazard [label="*"];
+  GameModel -> ItemFactory [label="1"];
+  GameModel -> Circuit [label="1..*", arrowtail=odiamond];
+
+  // Associations
+  edge [dir=forward, arrowhead=vee, arrowtail=none];
+  RoadTile -> Terrain [label="1"];
+  RoadTile -> TrackBlock [label="0..1"];
+  Car -> CarSpec [label="1"];
+  Car -> Item [label="0..1"];
+  Car -> Vec2 [label="position, velocity", style=dashed];
+  RaceManager -> Car [label="2"];
+  Bomb -> Car [label="target 0..1"];
+  ItemFactory -> Item [label="crée", style=dashed];
+
+  // Héritage (flèche à pointe vide vers la classe parente)
+  edge [dir=forward, arrowhead=empty, style=solid, label=""];
+  {Road Grass Dirt Sand Ice Void Wall} -> Terrain;
+  Tree -> Wall;
+  {StartBlock CheckpointBlock FinishBlock BoostBlock ItemBlock SteeringLockBlock BrakeLockBlock EngineOffBlock ResetBlock JumpBlock} -> TrackBlock;
+  {Mushroom Banana BombItem Inverter Star BlueShell} -> Item;
+  {BananaPeel Bomb} -> Hazard;
+}
